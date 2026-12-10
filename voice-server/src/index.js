@@ -11,7 +11,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin') || '';
-    const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+    const allowed = [env.ALLOWED_ORIGINS, env.EXTRA_ORIGINS].join(',').split(',').map(s => s.trim()).filter(Boolean);
     const okOrigin = allowed.includes(origin);
     const cors = okOrigin
       ? {

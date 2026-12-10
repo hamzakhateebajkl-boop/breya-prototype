@@ -7,6 +7,7 @@ compatibility_date = "2026-10-01"
 workers_dev = true
 
 [vars]
+# Private sites can be allowed without listing them here: npx wrangler secret put EXTRA_ORIGINS (comma-separated).
 ALLOWED_ORIGINS = "https://hamzakhateebajkl-boop.github.io,http://localhost:8765,http://127.0.0.1:8765"
 # Fast and expressive, about 100 ms, English and Arabic. Falls back to Flash v2.5.
 MODEL_ID = "eleven_v4_turbo"

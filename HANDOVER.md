@@ -31,7 +31,7 @@ https://hamzakhateebajkl-boop.github.io/breya-prototype/
 
 | File | What it does | Live version |
 |---|---|---|
-| `index.html` | Page shell. `window.BREYA_CONFIG.voiceServer` sets the voice server address. | Keep. Point `voiceServer` at the backend. |
+| `index.html` | Page shell. `window.BREYA_CONFIG.voiceServer` sets the voice server address. | Keep, including `voiceServer` (section 5). |
 | `app.css` | All styling (approved design). | Keep as is. |
 | `app.js` | Screens, filters, sheets, approvals, call screen. Exposes `window.App`. | Keep the UI; replace the local-only actions (seam C). |
 | `data.js` | **Sample data** (`window.BREYA_DATA`). | Replace with data from the backend (seam A). |
@@ -39,7 +39,7 @@ https://hamzakhateebajkl-boop.github.io/breya-prototype/
 | `voice.js` | Speech in (browser speech recognition) and speech out (voice server, phone voice fallback). | Keep. |
 | `sw.js` | Offline shell (service worker). | Change caching rules (section 6). |
 | `manifest.webmanifest`, `icons/` | Installable app on Android (Chrome, Add to Home screen). | Keep. |
-| `voice-server/` | The voice server today: a Cloudflare Worker in front of ElevenLabs. | Port into the backend (section 5). |
+| `voice-server/` | The voice server: a Cloudflare Worker in front of ElevenLabs. | Stays where it is (section 5). For reference only. |
 
 ## 4. The three seams to replace
 
@@ -120,7 +120,10 @@ Today `approve`, `setDraft`, `later`, `markDone` and `remind` only change the sc
 
 `voice-server/src/index.js` is the working version: ElevenLabs model `eleven_v4_turbo` with fallback `eleven_flash_v2_5`, output `mp3_44100_64`, at most 600 characters per request. The voice IDs are in `voice-server/wrangler.toml`.
 
-**Recommended:** move these two routes into the backend, with the same contract, so the ElevenLabs key sits in the backend's environment variables. Then set `voiceServer` to the backend's address, and the Cloudflare Worker can be retired. The routes must require Mr. Ahmad's login. The Worker only checks the browser's Origin header, which is fine for a demo but not for real use.
+**Decided: keep the voice server as it is.** It runs on hamzeh.ai's Cloudflare and ElevenLabs accounts, and hamzeh.ai covers the voice. So:
+- Leave `voiceServer` in `index.html` unchanged, and don't port these routes or ask for the ElevenLabs key.
+- The server already accepts requests from the backend's address. That address is kept in the Worker secret `EXTRA_ORIGINS`, so it isn't listed in this public repository. If Breya moves to another address, ask hamzeh.ai to add it.
+- The server checks only the browser's Origin header, not Mr. Ahmad's login. The ElevenLabs key has a monthly credit limit, so misuse can't spend past it. If Breya falls back to the phone's voice with `quota`, tell hamzeh.ai.
 
 Notes:
 - The voices are ElevenLabs Voice Library ("Infinity") voices. Using them through the API needs a paid ElevenLabs plan. The free plan returns `plan`.
@@ -132,7 +135,7 @@ Notes:
 - **Login:** serve Breya only behind the backend's login, for Mr. Ahmad alone. No public link with real data.
 - **Service worker:** `sw.js` caches every same-origin GET request. Exclude `/api/` and anything with personal data, or emails will be stored on the phone and shown out of date. Rename `CACHE` when you change it, so phones pick up the new version.
 - **On the phone:** `app.js` saves state under the `breya.proto.v1` key in localStorage, and `voice.js` caches spoken audio in Cache Storage (`breya-voice-v1`), which with real data means spoken email content. Clear both on logout.
-- **Third parties:** the text Breya speaks goes to ElevenLabs. Speech recognition in Chrome on Android uses Google's speech service. Mr. Ahmad should know both.
+- **Third parties:** the text Breya speaks goes through hamzeh.ai's voice server, which doesn't store or log it, to ElevenLabs. Speech recognition in Chrome on Android uses Google's speech service. Mr. Ahmad should know both.
 - **Logs:** don't log message bodies or drafts.
 
 ## 7. Suggested order of work
@@ -140,7 +143,7 @@ Notes:
 1. Push the backend's code to its private repository, so it doesn't live only on the server.
 2. Add Breya to the backend's web app as its own path or as the main screen, behind login. Copy these files unchanged first.
 3. **Seam A** (read-only real data). Check on his phone that counts, filters and Urgent match his real inbox.
-4. **Voice:** port `/health` and `/tts`, then point `voiceServer` at them.
+4. **Voice:** nothing to build. Check that Breya speaks with the ElevenLabs voice on the live address.
 5. **Seam B:** the AI brain, in English and Arabic.
 6. **Seam C:** approvals and sending, last. Test with a test recipient first, and get Mr. Ahmad's OK before the first real message goes out.
 7. Install on his Android phone: open it in Chrome, then Add to Home screen.
@@ -151,12 +154,11 @@ Notes:
 - Filters and the Urgent tab work on real items, across all three companies.
 - Breya briefs him by voice in English and Arabic, reads messages and drafts, and opens the dialler for calls.
 - Nothing is sent without his approval, and every send goes from the right mailbox or number.
-- With the backend's voice routes down, Breya falls back to the phone's voice without errors.
+- If the voice server can't be reached, Breya falls back to the phone's voice without errors.
 
 ## 9. Ask the person handing this over
 
 - The backend's address and how Breya should be served (own path or main screen).
-- Whose ElevenLabs account the live key belongs to: hamzeh.ai's, or a new one in Mr. Ahmad's name.
 - Access to the Figma design file, if you need the full screen set.
 
 ---
