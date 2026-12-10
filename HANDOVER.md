@@ -14,12 +14,18 @@ Breya is a voice-first executive assistant for Mr. Ahmad, CEO of three companies
 This repository is the **approved prototype**. Mr. Ahmad has signed off the design and behaviour. Today it runs on sample data with a scripted "brain":
 https://hamzakhateebajkl-boop.github.io/breya-prototype/
 
-**The goal:** Breya's screens and voice become the front end of the backend. The sample data and the scripted brain are replaced by the backend's real data and its AI, and sending goes through the backend, only after Mr. Ahmad approves.
+**The goal: the backend does the work, Breya is what he sees and hears.**
+
+- **Back end:** the backend you already built. It supplies the data, the AI and the sending.
+- **Front end:** Breya, exactly as designed here. Its screens, look, motion and voice are the approved UI and UX.
+- **Don't redesign Breya** or rebuild it in the backend's own UI framework. Serve these files as they are and connect them to the backend through the three seams in section 4. Change only what sections 4 and 6 call for.
+- **If the backend already has its own screens,** Breya replaces them for Mr. Ahmad. Keep the old screens only as an admin view, if at all.
+- **Sending** goes through the backend, and only after Mr. Ahmad approves.
 
 ## 2. Approved behaviour (keep it; change it only with Mr. Ahmad's OK)
 
 - **Four tabs plus voice:** Today, Urgent, a voice button in the middle, Inbox, Approvals. Settings opens from his initials ("AM") in the header.
-- **Today:** his counts ("118 items today, 14 urgent"), what needs him, today's agenda.
+- **Today:** his counts (in the demo, "118 items today, 14 urgent"), what needs him, today's agenda.
 - **Filters** everywhere by company (BTL, Okazzi, Sanadeeg), channel (email, WhatsApp, calls) and status (needs you, waiting on others, done).
 - **Urgent** is its own tab: email, WhatsApp and calls together, ranked, with "Call now".
 - **Approvals:** Breya drafts replies. **Nothing is sent until he approves**, either by tapping Approve, or by saying yes after Breya reads the draft aloud and asks "Shall I send it?". Each draft shows which mailbox or WhatsApp it will go from.
@@ -110,6 +116,13 @@ Today `approve`, `setDraft`, `later`, `markDone` and `remind` only change the sc
 - `approve(id)`: `POST /api/breya/items/{id}/approve` with the draft text. **The backend sends the reply** from the right company mailbox or WhatsApp number, then returns the new status. The backend must refuse to send anything that did not come through this call.
 - `setDraft(id, text)`, `later(id)`, `markDone(id)`, `remind(id, when)`: matching backend calls.
 - `startCall(id)`: open `tel:` with the number. Keep the "Why you're calling" panel.
+
+### Demo-only text to remove
+
+These lines only make sense in the demo. Remove them in the live app, and change nothing else in the design:
+
+- `index.html`: the "Prototype" pill in the header, the splash line about sample data, and "Clickable prototype with sample data" in the page description.
+- `app.js`: "Prototype: nothing really leaves the app." in the sent message, the "About this prototype" box in Settings, and "Prototype: the call is simulated…" on the call screen.
 
 ## 5. Voice
 
