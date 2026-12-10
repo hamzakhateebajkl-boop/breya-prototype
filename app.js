@@ -36,7 +36,7 @@
   const base = JSON.parse(JSON.stringify(D.items));
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
-  const prefs = Object.assign({ lang: 'en', speak: true, rate: 1, auto: true, started: false }, saved.prefs || {});
+  const prefs = Object.assign({ lang: 'en', speak: true, rate: 1, auto: true, started: false, engine: 'cloud', voice: '' }, saved.prefs || {});
   let items = base.map(it => Object.assign(it, (saved.items || {})[it.id] || {}));
   const S = { tab: 'today', today: { co: 'all' }, urgent: { co: 'all', ch: 'all' }, inbox: { co: 'all', ch: 'all', st: 'needs', q: '' }, inboxLimit: 40 };
   const loadTime = Date.now();
@@ -348,15 +348,41 @@
       opts.map(o => '<button class="btn wide" style="margin-top:8px;justify-content:flex-start" data-act="setremind" data-id="' + id + '" data-v="' + o + '">' + ic('clock') + o.charAt(0).toUpperCase() + o.slice(1) + '</button>').join(''));
   }
 
+  function voiceBlock() {
+    const st = Voice.cloudStatus();
+    const cloudOn = prefs.engine !== 'phone';
+    const chosen = st.voices.some(v => v.key === prefs.voice) ? prefs.voice : st.defaultVoice;
+    let note;
+    if (!st.server) note = 'The ElevenLabs voice is not connected yet, so Breya uses the phone\'s voice.';
+    else if (!st.checked) note = 'Connecting to the ElevenLabs voice…';
+    else if (st.ready) note = cloudOn ? 'ElevenLabs voice. Tap a name to hear it.' : 'Breya uses the phone\'s own voice.';
+    else note = st.why === 'not_configured' ? 'The ElevenLabs voice is almost ready: its key is not added yet. Using the phone\'s voice.' : 'The ElevenLabs voice is not answering, so Breya uses the phone\'s voice.';
+    const btns = (st.ready ? st.voices : []).map(v => '<button data-act="voicepick" data-v="' + esc(v.key) + '" title="' + esc(v.desc || '') + '" aria-pressed="' + (cloudOn && v.key === chosen) + '">' + esc(v.label) + '</button>').join('') +
+      '<button data-act="voicepick" data-v="phone" aria-pressed="' + (!cloudOn || !st.ready) + '">Phone</button>';
+    const n = (st.ready ? st.voices.length : 0) + 1;
+    return '<div class="setting" id="voiceset" style="display:block"><div><b>Breya\'s voice</b><small>' + esc(note) + '</small></div>' +
+      '<div class="seg" style="grid-template-columns:repeat(' + n + ',1fr)">' + btns + '</div></div>';
+  }
+  function refreshVoiceBlock() { const el = $('#voiceset'); if (el) el.outerHTML = voiceBlock(); }
+  function speakOpts(extra) {
+    return Object.assign({ rate: prefs.rate, engine: prefs.engine, voice: prefs.voice }, extra || {});
+  }
+  function sampleLine() {
+    return [{ t: prefs.lang === 'ar' ? greetingAr() + ' يا أستاذ أحمد. أنا بريا.' : greeting() + ', sir. I am Breya.', lang: prefs.lang }];
+  }
+
   function openSettings() {
+    const st = Voice.cloudStatus();
+    if (st.server && st.checked && !st.ready) Voice.initCloud();
     const sw = (k, on) => '<button class="switch" role="switch" data-act="pref" data-v="' + k + '" aria-checked="' + on + '"></button>';
     openSheet('<h2>Settings</h2><p class="lead">Ahmad Manna · BTL Promotion, Okazzi, Sanadeeg</p>' +
       '<div class="setting"><div><b>Breya speaks her replies</b><small>Turn off to read them instead</small></div>' + sw('speak', prefs.speak) + '</div>' +
       '<div class="setting"><div><b>Listen after a question</b><small>Breya opens the mic when she asks you something</small></div>' + sw('auto', prefs.auto) + '</div>' +
       '<div class="setting"><div><b>Language</b><small>What Breya listens for and speaks</small></div><div class="seg two"><button data-act="lang" data-v="en" aria-pressed="' + (prefs.lang === 'en') + '">English</button><button class="ar" data-act="lang" data-v="ar" aria-pressed="' + (prefs.lang === 'ar') + '">العربية</button></div></div>' +
+      voiceBlock() +
       '<div class="setting" style="display:block"><div><b>Speaking speed</b></div><div class="seg three">' + [[0.85, 'Slower'], [1, 'Normal'], [1.15, 'Faster']].map(([v, l]) => '<button data-act="rate" data-v="' + v + '" aria-pressed="' + (prefs.rate === v) + '">' + l + '</button>').join('') + '</div></div>' +
       '<div class="acts" style="margin-top:16px"><button class="btn" data-act="testvoice">' + ic('speaker') + 'Test Breya\'s voice</button>' + (installEvt ? '<button class="btn primary" data-act="install">Install app</button>' : '') + '<button class="btn ghost danger" data-act="reset">Reset demo</button></div>' +
-      '<div class="box" style="margin-top:18px"><label>About this prototype</label><p>Sample data only. Breya understands a set of requests about it. Nothing is sent, and calls are simulated.' + (Voice.canListen ? '' : ' Voice input is not available in this browser. Open the link in Chrome.') + '</p></div>' +
+      '<div class="box" style="margin-top:18px"><label>About this prototype</label><p>Sample data only. Breya understands a set of requests about it. No messages are sent, and calls are simulated. Breya\'s voice comes from ElevenLabs: only the words she says are sent to make her voice.' + (Voice.canListen ? '' : ' Voice input is not available in this browser. Open the link in Chrome.') + '</p></div>' +
       '<p class="credit">Designed by <b>hamzeh<span>.ai</span></b></p>');
   }
 
@@ -465,8 +491,8 @@
     bubble('br', txt, isAr);
     if (r.suggest) $('#vchips').hidden = false;
     if (prefs.speak && Voice.canSpeak) {
-      setV('speaking');
-      await Voice.speak(r.segs, { rate: prefs.rate });
+      if (V.state !== 'speaking') setV('thinking');
+      await Voice.speak(r.segs, speakOpts({ onStart: () => { if (V.state === 'thinking' || V.state === 'idle') setV('speaking'); } }));
     }
     if (V.state === 'speaking' || V.state === 'thinking') setV('idle');
     if (r.close) { setTimeout(closeVoice, 400); return; }
@@ -524,7 +550,13 @@
       case 'pref': prefs[v] = !prefs[v]; persist(); a.setAttribute('aria-checked', prefs[v]); if (v === 'speak' && !prefs.speak) Voice.stopSpeaking(); break;
       case 'lang': prefs.lang = v; persist(); openSettings(); Brain.reset(); toast(v === 'ar' ? 'Breya listens and speaks in Arabic' : 'Breya listens and speaks in English'); break;
       case 'rate': prefs.rate = +v; persist(); openSettings(); break;
-      case 'testvoice': Voice.speak([{ t: prefs.lang === 'ar' ? greetingAr() + ' يا أستاذ أحمد. أنا بريا.' : greeting() + ', sir. I am Breya.', lang: prefs.lang }], { rate: prefs.rate }); break;
+      case 'testvoice': Voice.unlock(); Voice.speak(sampleLine(), speakOpts()); break;
+      case 'voicepick':
+        Voice.unlock();
+        if (v === 'phone') prefs.engine = 'phone'; else { prefs.engine = 'cloud'; prefs.voice = v; }
+        persist(); refreshVoiceBlock();
+        Voice.speak(sampleLine(), speakOpts());
+        break;
       case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
       case 'reset': try { localStorage.removeItem(KEY); } catch (err) {} location.reload(); break;
       case 'start': start(); break;
@@ -549,6 +581,7 @@
 
   /* ---------- start ---------- */
   function start() {
+    Voice.unlock();
     try { sessionStorage.setItem('breya.started', '1'); } catch (e) {}
     $('#splash').classList.add('gone');
     setTimeout(() => { $('#splash').hidden = true; }, 500);
@@ -562,6 +595,16 @@
 
   window.App = { prefs, items: () => items, get, urgent: urgentList, needs: needsList, approvals, counts, nav: go, focus: focusItem, approve, setDraft, remind, startCall,
     greeting, greetingAr, agenda: () => D.agenda.map(e => { const [h, m] = e.at.split(':').map(Number); return Object.assign({ past: h * 60 + m < nowMin() }, e); }) };
+
+  let voiceDownTold = false;
+  Voice.onStatus(st => {
+    refreshVoiceBlock();
+    if (st.down && !voiceDownTold && prefs.engine !== 'phone') { voiceDownTold = true; toast('Using the phone\'s voice for now', 'Breya\'s ElevenLabs voice is not answering.'); }
+  });
+  document.addEventListener('pointerdown', () => Voice.unlock(), { once: true, capture: true });
+  Voice.initCloud().then(st => {
+    if (st.ready && prefs.speak && prefs.engine !== 'phone' && !$('#splash').hidden) Voice.prefetch(Brain.greet().segs, prefs.voice);
+  });
 
   render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
 <div class="atmos" aria-hidden="true"></div>
@@ -63,15 +63,16 @@
   <h1>Breya</h1>
   <p>Your assistant for BTL Promotion, Okazzi and Sanadeeg.</p>
   <button class="btn primary wide" data-act="start">Start</button>
-  <p class="tip">Use Chrome and allow the microphone when asked. This prototype uses sample data, and nothing is sent.</p>
+  <p class="tip">Use Chrome and allow the microphone when asked. This prototype uses sample data, and no messages are sent.</p>
   <p class="credit">Designed by <b>hamzeh<span>.ai</span></b></p>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=1"></script>
-<script src="voice.js?v=1"></script>
-<script src="brain.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script>window.BREYA_CONFIG = { voiceServer: 'https://breya-voice.hamzakhateebajkl.workers.dev' };</script>
+<script src="data.js?v=2"></script>
+<script src="voice.js?v=2"></script>
+<script src="brain.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
